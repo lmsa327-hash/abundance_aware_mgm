@@ -8,6 +8,9 @@ import pickle
 from mgm.src.MicroCorpus import MicroTokenizer, MicroCorpus
 from tqdm import tqdm
 
+from mgm.src.pickle_utils import _find_trie_class, _FallbackTrie
+
+
 def seed_everything(seed: int):
     import random, os
     import numpy as np
@@ -39,8 +42,24 @@ def eval_and_save(y_score, y_true, label_names, save_dir, activation="softmax"):
     avg_metrics.to_csv(os.path.join(save_dir, "avg.csv"))
     return avg_metrics
 
+
+
+
+
+
+
+
+
 class CustomUnpickler(pickle.Unpickler):
+
     def find_class(self, module, name):
+        print("HERE")
+        if module == "transformers.tokenization_utils" and name == "Trie":
+            trie_cls = _find_trie_class()
+            if trie_cls is not None:
+                return trie_cls
+            print("Warning: real Trie class not found, using fallback shim.")
+            return _FallbackTrie
         if name == 'MicroTokenizer':
             return MicroTokenizer
         return super().find_class(module, name)

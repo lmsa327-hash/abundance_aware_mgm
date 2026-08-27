@@ -29,6 +29,8 @@ mgm/src/Reconstructor.py
 mgm/src/SetTransformerBlocks.py
 mgm/src/__init__.py
 mgm/src/evaluator.py
+mgm/src/patch_transformers.py
+mgm/src/pickle_utils.py
 mgm/src/utils.py
 microformer_mgm.egg-info/PKG-INFO
 microformer_mgm.egg-info/SOURCES.txt

@@ -11,7 +11,8 @@ from mgm.src.MicroCorpus import (
 )
 from mgm.src.AbundanceAware import AbundanceAwareGPT2ForSequenceClassification
 
-from pickle import load, dump
+from pickle import dump
+from mgm.src.pickle_utils import load
 from sklearn.preprocessing import OneHotEncoder
 from transformers import (
     GPT2ForSequenceClassification,

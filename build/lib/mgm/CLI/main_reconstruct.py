@@ -3,7 +3,7 @@ import pandas as pd
 import numpy as np
 import os
 import torch
-from pickle import load
+from mgm.src.pickle_utils import load
 from torch.utils.data import DataLoader, TensorDataset, random_split
 from pytorch_lightning import Trainer
 from pytorch_lightning.callbacks import EarlyStopping

@@ -1,7 +1,8 @@
 import torch
 from torch.utils.data import random_split
 import pandas as pd
-from pickle import load, dump
+from pickle import dump
+from mgm.src.pickle_utils import load
 from mgm.src.MicroCorpus import MicroTokenizer
 from mgm.src.MicroCorpus import MicroCorpus, MicroCorpusWithLabelTokens
 
@@ -22,6 +23,8 @@ warnings.filterwarnings("ignore")
 torch.set_float32_matmul_precision("medium")  # For tensor cores
 
 def pretrain(cfg, args):
+
+
     corpus = load(open(args.input, 'rb'))
     tokenizer = corpus.tokenizer
     # set model
@@ -37,30 +40,31 @@ def pretrain(cfg, args):
         'eos_token_id':tokenizer.eos_token_id,
         'pad_token_id':tokenizer.pad_token_id,
     }
-    
+
+
+    print(corpus.data)
 
     config = GPT2Config(**config)
-    
+
     training_args = {
-    "learning_rate": cfg.getfloat('pretrain', 'learning_rate'),
-    "do_train": True,
-    "do_eval": True,
-    "group_by_length": True,
-    "length_column_name": "length",
-    "disable_tqdm": False,
-    "lr_scheduler_type": "linear",
-    "warmup_steps": cfg.getint('pretrain', 'warmup_steps'),
-    "weight_decay": cfg.getfloat('pretrain', 'weight_decay'),
-    "per_device_train_batch_size": cfg.getint('pretrain', 'per_device_train_batch_size'),
-    "num_train_epochs": cfg.getint('pretrain', 'num_train_epochs'),
-    "evaluation_strategy": "steps",
-    "eval_steps": cfg.getint('pretrain', 'eval_steps'),
-    "save_strategy": "steps",
-    'save_steps': cfg.getint('pretrain', 'save_steps'),
-    "logging_steps": cfg.getint('pretrain', 'logging_steps'),
-    "output_dir": f'{args.log}/pretrain_checkpoints',
-    "logging_dir": args.log,
-    "load_best_model_at_end": True,
+        "learning_rate": cfg.getfloat('pretrain', 'learning_rate'),
+        "do_train": True,
+        "do_eval": True,
+        "train_sampling_strategy": "group_by_length",
+        "length_column_name": "length",
+        "disable_tqdm": False,
+        "lr_scheduler_type": "linear",
+        "warmup_steps": cfg.getint('pretrain', 'warmup_steps'),
+        "weight_decay": cfg.getfloat('pretrain', 'weight_decay'),
+        "per_device_train_batch_size": cfg.getint('pretrain', 'per_device_train_batch_size'),
+        "num_train_epochs": cfg.getint('pretrain', 'num_train_epochs'),
+        "eval_strategy": "steps",
+        "eval_steps": cfg.getint('pretrain', 'eval_steps'),
+        "save_strategy": "steps",
+        "save_steps": cfg.getint('pretrain', 'save_steps'),
+        "logging_steps": cfg.getint('pretrain', 'logging_steps'),
+        "output_dir": f'{args.log}/pretrain_checkpoints',
+        "load_best_model_at_end": True,
     }
     
     training_args = TrainingArguments(**training_args)

@@ -10,7 +10,8 @@ from mgm.src.utils import CustomUnpickler, gen_num_sent
 import torch
 from transformers import Trainer, GPT2LMHeadModel
 from mgm.src.AbundanceAware import AbundanceAwareGPT2LMHeadModel
-from pickle import load, dump
+from pickle import dump
+from mgm.src.pickle_utils import load
 
 def generate(cfg, args):
     with find_pkg_resource("resources/MicroTokenizer.pkl").open("rb") as f:

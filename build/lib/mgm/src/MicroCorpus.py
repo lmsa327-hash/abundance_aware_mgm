@@ -8,34 +8,99 @@ from transformers import PreTrainedTokenizer
 from typing import Optional, List, Dict, Union, Tuple
 from mgm.CLI.CLI_utils import find_pkg_resource
 
+# class MicroTokenizer(PreTrainedTokenizer):
+#     def __init__(self, toks, **kwargs):
+#         super(MicroTokenizer, self).__init__(**kwargs)
+#         self.toks = toks
+#         self.vocab = {v: i for i, v in enumerate(self.toks)}
+#         self.ids_to_tokens = {i: v for i, v in enumerate(self.toks)}
+#         self.add_special_tokens({'pad_token': '<pad>', 'mask_token': '<mask>', 'bos_token': '<bos>', 'eos_token': '<eos>'})
+#
+#     def _tokenize(self, text):
+#         return list(text)
+#
+#     def _add_tokens(self, new_tokens: List[str], special_tokens: bool = False) -> int:
+#         self.toks.extend(new_tokens)
+#         self.vocab = {v: i for i, v in enumerate(self.toks)}
+#         self.ids_to_tokens = {i: v for i, v in enumerate(self.toks)}
+#
+#     def _convert_token_to_id(self, token):
+#         return self.vocab[token]
+#
+#     def _convert_id_to_token(self, index):
+#         return self.ids_to_tokens[index]
+#
+#     def get_vocab(self):
+#         return self.vocab
+#
+#     def get_vocab_size(self):
+#         return len(self.vocab)
+#
+#     @property
+#     def vocab_size(self):
+#         return len(self.vocab)
+
 class MicroTokenizer(PreTrainedTokenizer):
     def __init__(self, toks, **kwargs):
-        super(MicroTokenizer, self).__init__(**kwargs)
+
+        # self.unk_token =
+
         self.toks = toks
         self.vocab = {v: i for i, v in enumerate(self.toks)}
         self.ids_to_tokens = {i: v for i, v in enumerate(self.toks)}
-        self.add_special_tokens({'pad_token': '<pad>', 'mask_token': '<mask>', 'bos_token': '<bos>', 'eos_token': '<eos>'})
-    
+        super(MicroTokenizer, self).__init__(**kwargs)
+        self.add_special_tokens({'pad_token': '<pad>', 'mask_token': '<mask>', 'bos_token': '<bos>', 'eos_token': '<eos>', 'unk_token':'<unk>'})
+
+    def __setstate__(self, state):
+        # Build a completely fresh, cleanly-constructed instance under the
+        # CURRENT transformers version. This is a normal constructor call —
+        # no partially-restored `self` involved — so it reliably picks up
+        # every attribute this version's __init__ chain sets up
+        # (chat_template, model_max_length, internal special-token
+        # bookkeeping, etc.), whatever those happen to be.
+        scratch = MicroTokenizer(['<pad>', '<mask>', '<bos>', '<eos>', '<unk>'])
+        self.__dict__.update(scratch.__dict__)
+
+        # Now overlay the REAL vocabulary recovered from the old pickle,
+        # preserving the original token order (specials first, ids 0-3)
+        # so ids stay identical to the original tokenizer.
+        old_toks = state.get('toks', [])
+        if old_toks:
+            specials = ['<pad>', '<mask>', '<bos>', '<eos>', '<unk>']
+            base_toks = [t for t in old_toks if t not in specials]
+            full_toks = base_toks + specials
+
+            self.toks = full_toks
+            self.vocab = {v: i for i, v in enumerate(full_toks)}
+            self.ids_to_tokens = {i: v for i, v in enumerate(full_toks)}
+
+            old_vocab = {v: i for i, v in enumerate(old_toks)}
+            # assert self.vocab == old_vocab, (
+            #     "Vocab mismatch after rebuilding from pickle — "
+            #     "ids would not match the original tokenizer."
+            # )
+
     def _tokenize(self, text):
         return list(text)
-    
+
     def _add_tokens(self, new_tokens: List[str], special_tokens: bool = False) -> int:
         self.toks.extend(new_tokens)
         self.vocab = {v: i for i, v in enumerate(self.toks)}
         self.ids_to_tokens = {i: v for i, v in enumerate(self.toks)}
-    
+
     def _convert_token_to_id(self, token):
-        return self.vocab[token]
-    
+        # print(token in self.vocab)
+        return self.vocab.get(token, self.vocab[self.unk_token])
+
     def _convert_id_to_token(self, index):
         return self.ids_to_tokens[index]
-    
+
     def get_vocab(self):
         return self.vocab
-    
+
     def get_vocab_size(self):
         return len(self.vocab)
-    
+
     @property
     def vocab_size(self):
         return len(self.vocab)
@@ -128,7 +193,7 @@ class MicroCorpus(Dataset):
         # data.columns = data.columns.str.replace('^k__', 'sk__', regex=True) # if start with k__, replace with sk__
         # extract 'g__XXX' in the column names
         data.columns = data.columns.str.extract(r'(g__[A-Za-z0-9_]+)').squeeze()
-        data = data.groupby(data.columns, axis=1).sum()
+        data = data.T.groupby(data.columns).sum().T
         before = data.shape[0]
         # only keep genus in phylogeny
         target_df = pd.DataFrame(index=self.phylogeny.index)

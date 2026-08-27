@@ -1,1 +1,6 @@
 .venv
+data
+build
+finetune_checkpoints
+microformer_mgm.egg-info
+MGM_log

@@ -11,7 +11,7 @@ from mgm.src.utils import eval_and_save
 
 import torch
 from transformers import Trainer, GPT2ForSequenceClassification
-from pickle import load, dump
+from mgm.src.pickle_utils import load
         
 def predict(cfg, args):
     corpus = load(open(args.input, "rb"))
